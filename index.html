@@ -1,0 +1,1129 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DayBloom Planner</title>
+
+<style>
+:root{
+  --primary:#7952c7;
+  --soft:#f0eafd;
+  --bg:#f8f7fc;
+  --card:#ffffff;
+  --text:#29243a;
+  --muted:#817b91;
+  --border:#e9e5f0;
+  --danger:#dc5265;
+  --green:#249b70;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Arial,Helvetica,sans-serif;
+  transition:background .2s,color .2s;
+}
+body.dark{
+  --bg:#171522;
+  --card:#242132;
+  --text:#f5f1ff;
+  --muted:#aaa3bb;
+  --border:#393449;
+  --soft:#302747;
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+input,select,textarea{
+  width:100%;padding:11px;border:1px solid var(--border);
+  border-radius:9px;background:var(--card);color:var(--text);
+  outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--primary)}
+input[type=checkbox]{width:auto}
+input[type=color]{width:55px;height:42px;padding:3px}
+.topbar{
+  position:sticky;top:0;z-index:10;background:var(--card);
+  border-bottom:1px solid var(--border);
+  padding:13px 5%;display:flex;align-items:center;
+  justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.logo{font-size:22px;font-weight:800;color:var(--primary)}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{
+  border:0;border-radius:10px;padding:10px 14px;
+  background:var(--soft);color:var(--primary);font-weight:700;
+}
+.btn.primary{background:var(--primary);color:white}
+.btn.danger{background:#ffe8eb;color:var(--danger)}
+.btn.small{padding:7px 10px;font-size:12px}
+.btn.active{background:var(--primary);color:white}
+nav{
+  display:flex;justify-content:center;gap:10px;padding:12px;
+  background:var(--card);border-bottom:1px solid var(--border);
+  position:sticky;top:58px;z-index:9;
+}
+nav button{
+  border:0;background:transparent;padding:10px 17px;
+  color:var(--muted);border-radius:10px;font-weight:700;
+}
+nav button.active{background:var(--soft);color:var(--primary)}
+.container{max-width:1150px;margin:25px auto;padding:0 18px}
+.page{display:none}
+.page.active{display:block}
+h1{font-size:26px;margin:5px 0}
+h3{margin-top:8px}
+.subtitle{color:var(--muted);margin:6px 0 20px;font-size:13px}
+.stats{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:12px;margin:20px 0;
+}
+.stat,.panel,.task,.profile-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:15px;padding:17px;
+}
+.stat strong{display:block;font-size:25px;color:var(--primary);margin-top:8px}
+.stat span{color:var(--muted);font-size:13px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0}
+.search{flex:1;min-width:180px}
+.task-list{display:grid;gap:12px}
+.task{display:flex;gap:12px;align-items:flex-start}
+.task.done .task-title{text-decoration:line-through;color:var(--muted)}
+.task-content{flex:1;min-width:0}
+.task-title{font-weight:700;font-size:16px;overflow-wrap:anywhere}
+.task-desc{color:var(--muted);font-size:13px;margin-top:6px;white-space:pre-wrap}
+.meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.tag{
+  background:var(--soft);color:var(--primary);
+  padding:5px 8px;border-radius:20px;font-size:11px;
+}
+.task-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:12px}
+.task-actions button{
+  border:0;background:var(--bg);color:var(--text);
+  border-radius:8px;padding:7px;
+}
+.task-photo{width:65px;height:65px;object-fit:cover;border-radius:9px}
+.empty{text-align:center;padding:35px;color:var(--muted)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.calendar-head{display:flex;justify-content:space-between;align-items:center}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px}
+.day-name,.day{text-align:center;padding:10px 2px;border-radius:8px;font-size:13px}
+.day-name{color:var(--muted);font-weight:bold}
+.day{background:var(--bg);cursor:pointer;min-height:38px}
+.day.selected{background:var(--primary);color:white}
+.day.today{outline:2px solid var(--primary)}
+.day.has-task:after{content:" •";color:var(--primary);font-weight:bold}
+.day.selected.has-task:after{color:white}
+.history-item{
+  padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;
+}
+.modal{
+  display:none;position:fixed;inset:0;background:#17132699;
+  z-index:30;align-items:center;justify-content:center;padding:15px;
+}
+.modal.open{display:flex}
+.modal-box{
+  background:var(--card);border-radius:17px;padding:22px;
+  width:min(560px,100%);max-height:90vh;overflow:auto;
+}
+.modal-head{display:flex;justify-content:space-between;align-items:center}
+.modal-head h2{margin:0}
+.close{border:0;background:transparent;font-size:25px;color:var(--muted)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+.check-row{display:flex;gap:16px;flex-wrap:wrap;margin:14px 0}
+.check-row label{display:flex;align-items:center;gap:7px;margin:0}
+.form-buttons{display:flex;gap:8px;margin-top:18px}
+.form-buttons button{flex:1}
+.profile-card{max-width:700px;margin:auto}
+.color-row{display:flex;gap:10px;align-items:center}
+.notice{
+  background:var(--soft);padding:12px;border-radius:10px;
+  color:var(--primary);font-size:13px;line-height:1.5;
+}
+.category-row{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:10px;padding:11px 0;border-bottom:1px solid var(--border);
+}
+.category-actions{display:flex;gap:6px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
+hr{border:0;border-top:1px solid var(--border);margin:22px 0}
+@media(max-width:700px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .two-col{grid-template-columns:1fr}
+  .topbar{padding:12px}
+  nav{top:0;position:static;gap:3px}
+  nav button{padding:9px 11px;font-size:13px}
+  .task{flex-wrap:wrap}
+  .form-grid{grid-template-columns:1fr}
+  .container{margin:18px auto}
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+  <div class="logo">🌸 DayBloom</div>
+  <div class="top-actions">
+    <button class="btn" onclick="openShortcut('favorite')">♥ Favorites</button>
+    <button class="btn" onclick="openShortcut('important')">★ Important</button>
+    <button class="btn" onclick="toggleTheme()" id="themeButton">🌙 Dark</button>
+    <button class="btn primary" onclick="openTaskModal()">+ Add Task</button>
+  </div>
+</header>
+
+<nav>
+  <button class="active" data-page="home" onclick="showPage('home')">🏠 Home</button>
+  <button data-page="notifications" onclick="showPage('notifications')">🔔 Notifications</button>
+  <button data-page="profile" onclick="showPage('profile')">👤 Profile</button>
+</nav>
+
+<main class="container">
+
+<!-- HOME -->
+<section id="home" class="page active">
+  <h1>Welcome to DayBloom 🌷</h1>
+  <p class="subtitle">Plan your day. Organise your life. Bloom every day.</p>
+
+  <div class="stats">
+    <div class="stat"><span>Total Tasks</span><strong id="totalCount">0</strong></div>
+    <div class="stat"><span>Completed</span><strong id="completedCount">0</strong></div>
+    <div class="stat"><span>Pending</span><strong id="pendingCount">0</strong></div>
+    <div class="stat"><span>Important</span><strong id="importantCount">0</strong></div>
+  </div>
+
+  <div class="toolbar">
+    <input class="search" id="searchInput" placeholder="Search tasks..." oninput="renderTasks()">
+    <select id="routineFilter" onchange="renderTasks()">
+      <option value="all">All routines</option>
+      <option value="none">None</option>
+      <option>Daily</option><option>Weekly</option>
+      <option>Monthly</option><option>Yearly</option>
+    </select>
+    <select id="categoryFilter" onchange="renderTasks()">
+      <option value="all">All categories</option>
+    </select>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn active" data-filter="all" onclick="setFilter('all')">All</button>
+    <button class="btn" data-filter="today" onclick="setFilter('today')">Today</button>
+    <button class="btn" data-filter="pending" onclick="setFilter('pending')">Pending</button>
+    <button class="btn" data-filter="completed" onclick="setFilter('completed')">Completed</button>
+    <button class="btn" data-filter="favorite" onclick="setFilter('favorite')">♥ Favorites</button>
+    <button class="btn" data-filter="important" onclick="setFilter('important')">★ Important</button>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="panel" style="margin-bottom:15px">
+        <div class="calendar-head">
+          <button class="btn small" onclick="changeMonth(-1)">‹</button>
+          <strong id="monthLabel"></strong>
+          <button class="btn small" onclick="changeMonth(1)">›</button>
+        </div>
+        <div class="calendar-grid" id="calendar"></div>
+        <button class="btn small" style="margin-top:10px" onclick="clearDateFilter()">Show all dates</button>
+      </div>
+      <div class="panel">
+        <strong>Task History</strong>
+        <div id="historyList"></div>
+      </div>
+    </div>
+
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <strong id="taskHeading">Your Tasks</strong>
+        <span id="taskCount" class="subtitle" style="margin:0"></span>
+      </div>
+      <div class="task-list" id="taskList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- NOTIFICATIONS -->
+<section id="notifications" class="page">
+  <h1>Notifications 🔔</h1>
+  <p class="subtitle">Manage your reminders and categories.</p>
+
+  <div class="panel">
+    <h3>Browser Notifications</h3>
+    <p class="subtitle">Allow notifications to receive alerts while DayBloom is open.</p>
+    <button class="btn primary" onclick="enableNotifications()">Enable Notifications</button>
+    <p id="permissionStatus" class="subtitle"></p>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <h3>Upcoming Reminders</h3>
+    <div id="upcomingList"></div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <h3>My Categories</h3>
+    <p class="subtitle">All your categories and their pending tasks.</p>
+    <div id="notificationCategories"></div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <h3>Reminder Sound Preview</h3>
+    <label for="previewRing">Choose ringtone</label>
+    <select id="previewRing">
+      <option value="none">None</option>
+      <option value="chime">DayBloom Chime</option>
+      <option value="bell">Classic Bell</option>
+      <option value="beep">Digital Beep</option>
+      <option value="melody">Soft Melody</option>
+      <option value="double">Double Ding</option>
+      <option value="morning">Morning Glow</option>
+    </select>
+    <button class="btn primary" style="margin-top:12px" onclick="playRingtone($('previewRing').value)">▶ Test Sound</button>
+  </div>
+
+  <div class="notice" style="margin-top:16px">
+    Keep DayBloom open for automatic reminder checks. Browser notifications and sounds may depend on your browser permissions and settings.
+  </div>
+</section>
+
+<!-- PROFILE -->
+<section id="profile" class="page">
+  <h1>Your Profile 👤</h1>
+  <p class="subtitle">Personalise your DayBloom experience.</p>
+
+  <div class="profile-card">
+    <h3>Personal Details</h3>
+    <label for="profileName">Name</label>
+    <input id="profileName" placeholder="Enter your name">
+    <label for="profileEmail">Email</label>
+    <input id="profileEmail" type="email" placeholder="Enter your email">
+    <label for="profileAbout">About me</label>
+    <textarea id="profileAbout" rows="3" placeholder="Write something about yourself"></textarea>
+    <button class="btn primary" style="margin-top:12px" onclick="saveProfile()">Save Profile</button>
+
+    <hr>
+    <h3>Appearance</h3>
+    <label>Accent colour</label>
+    <div class="color-row">
+      <input type="color" id="themeColor" value="#7952c7" onchange="changeAccent(this.value)">
+      <span>Choose your preferred colour.</span>
+    </div>
+    <button class="btn" style="margin-top:12px" onclick="changeAccent('#7952c7')">Reset to Purple</button>
+    <button class="btn" style="margin-top:12px" onclick="toggleTheme()">Switch Light / Dark</button>
+
+    <hr>
+    <h3>Manage Categories</h3>
+    <p class="subtitle">Add, rename or delete your own categories.</p>
+    <div class="toolbar">
+      <input id="newCategory" placeholder="Enter category name">
+      <button class="btn primary" onclick="addCategory()">+ Add</button>
+    </div>
+    <div id="categoryManager"></div>
+
+    <hr>
+    <h3>Backup and Restore</h3>
+    <p class="subtitle">Download your tasks or restore a backup.</p>
+    <div class="toolbar">
+      <button class="btn" onclick="exportBackup()">Download Backup</button>
+      <label class="btn" style="margin:0">Restore Backup
+        <input type="file" accept=".json,application/json" hidden onchange="importBackup(event)">
+      </label>
+    </div>
+
+    <hr>
+    <h3>Data Management</h3>
+    <button class="btn danger" onclick="deleteAllTasks()">Delete All Tasks</button>
+  </div>
+</section>
+
+</main>
+<footer>Made with 💜 DayBloom Planner</footer>
+
+<!-- TASK MODAL -->
+<div class="modal" id="taskModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="modalTitle">Add New Task</h2>
+      <button class="close" onclick="closeTaskModal()">×</button>
+    </div>
+
+    <form id="taskForm">
+      <input type="hidden" id="taskId">
+
+      <label for="taskTitle">Task title *</label>
+      <input id="taskTitle" required maxlength="100" placeholder="What do you need to do?">
+
+      <label for="taskDescription">Description</label>
+      <textarea id="taskDescription" rows="3" placeholder="Add details..."></textarea>
+
+      <div class="form-grid">
+        <div>
+          <label for="taskCategory">Category</label>
+          <select id="taskCategory"></select>
+        </div>
+        <div>
+          <label for="taskRoutine">Routine</label>
+          <select id="taskRoutine">
+            <option value="none">None</option>
+            <option>Daily</option><option>Weekly</option>
+            <option>Monthly</option><option>Yearly</option>
+          </select>
+        </div>
+        <div>
+          <label for="taskDate">Due date *</label>
+          <input type="date" id="taskDate" required>
+        </div>
+        <div>
+          <label for="taskTime">Due time</label>
+          <input type="time" id="taskTime" value="09:00">
+        </div>
+        <div>
+          <label for="taskReminder">Advance reminder</label>
+          <select id="taskReminder">
+            <option value="none">None</option>
+            <option value="0">At due time</option>
+            <option value="1">1 day before</option>
+            <option value="2">2 days before</option>
+          </select>
+        </div>
+        <div>
+          <label for="taskRing">Reminder ringtone</label>
+          <select id="taskRing">
+            <option value="none">None</option>
+            <option value="chime">DayBloom Chime</option>
+            <option value="bell">Classic Bell</option>
+            <option value="beep">Digital Beep</option>
+            <option value="melody">Soft Melody</option>
+            <option value="double">Double Ding</option>
+            <option value="morning">Morning Glow</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="check-row">
+        <label><input type="checkbox" id="taskFavorite"> ♥ Favorite</label>
+        <label><input type="checkbox" id="taskImportant"> ★ Important</label>
+      </div>
+
+      <label for="taskPhoto">Attach a photo (optional)</label>
+      <input type="file" id="taskPhoto" accept="image/*">
+      <div id="photoPreview" class="subtitle"></div>
+
+      <div class="form-buttons">
+        <button type="button" class="btn" onclick="testTaskRingtone()">▶ Test Sound</button>
+        <button type="submit" class="btn primary">Save Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const STORAGE_KEY="daybloom_corrected_v4";
+const $=id=>document.getElementById(id);
+
+const DEFAULT_CATEGORIES=["Personal","Business","Family","Bills","Birthdays"];
+
+function defaultData(){
+  return {
+    tasks:[],
+    history:[],
+    sent:[],
+    categories:[...DEFAULT_CATEGORIES],
+    themeMode:"light",
+    accent:"#7952c7",
+    profile:{name:"",email:"",about:""}
+  };
+}
+
+function loadData(){
+  try{
+    const saved=localStorage.getItem(STORAGE_KEY);
+    if(!saved) return defaultData();
+    const parsed=JSON.parse(saved);
+    return {
+      ...defaultData(),
+      ...parsed,
+      tasks:Array.isArray(parsed.tasks)?parsed.tasks:[],
+      history:Array.isArray(parsed.history)?parsed.history:[],
+      sent:Array.isArray(parsed.sent)?parsed.sent:[],
+      categories:Array.isArray(parsed.categories)?parsed.categories:[...DEFAULT_CATEGORIES],
+      profile:{...defaultData().profile,...(parsed.profile||{})}
+    };
+  }catch(e){
+    return defaultData();
+  }
+}
+
+let data=loadData();
+let currentFilter="all";
+let selectedDate="";
+let calendarDate=new Date();
+let audioContext=null;
+let photoData="";
+
+function saveData(){
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
+  }catch(e){
+    alert("Storage is full. Remove some photos or download a backup.");
+  }
+}
+
+function makeId(){
+  return "task_"+Date.now()+"_"+Math.random().toString(36).slice(2,8);
+}
+
+function escapeHTML(value){
+  return String(value??"").replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+
+function logHistory(message){
+  data.history.unshift({message,time:new Date().toLocaleString()});
+  data.history=data.history.slice(0,50);
+  saveData();
+}
+
+/* NAVIGATION */
+
+function showPage(page){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+  $(page).classList.add("active");
+  document.querySelector('nav button[data-page="'+page+'"]').classList.add("active");
+  if(page==="notifications") renderUpcoming();
+  if(page==="home") renderAll();
+}
+
+function openShortcut(filter){
+  showPage("home");
+  setFilter(filter);
+}
+
+function setFilter(filter){
+  currentFilter=filter;
+  selectedDate="";
+  document.querySelectorAll("[data-filter]").forEach(b=>{
+    b.classList.toggle("active",b.dataset.filter===filter);
+  });
+  renderCalendar();
+  renderTasks();
+}
+
+function clearDateFilter(){
+  selectedDate="";
+  renderCalendar();
+  renderTasks();
+}
+
+/* CATEGORY MANAGEMENT */
+
+function renderCategoryOptions(){
+  const select=$("taskCategory");
+  const filter=$("categoryFilter");
+  const oldSelect=select.value;
+  const oldFilter=filter.value;
+
+  select.innerHTML=
+    '<option value="none">None</option>'+
+    data.categories.map(c=>
+      `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`
+    ).join("");
+
+  filter.innerHTML=
+    '<option value="all">All categories</option>'+
+    '<option value="none">None</option>'+
+    data.categories.map(c=>
+      `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`
+    ).join("");
+
+  if([...select.options].some(o=>o.value===oldSelect)) select.value=oldSelect;
+  if([...filter.options].some(o=>o.value===oldFilter)) filter.value=oldFilter;
+}
+
+function addCategory(){
+  const name=$("newCategory").value.trim();
+  if(!name){
+    alert("Enter a category name.");
+    return;
+  }
+  if(data.categories.some(c=>c.toLowerCase()===name.toLowerCase())){
+    alert("This category already exists.");
+    return;
+  }
+  data.categories.push(name);
+  $("newCategory").value="";
+  saveData();
+  renderAll();
+}
+
+function renameCategory(index){
+  const oldName=data.categories[index];
+  if(oldName===undefined) return;
+  const newName=prompt("Enter the new category name:",oldName);
+  if(newName===null) return;
+  const name=newName.trim();
+
+  if(!name){
+    alert("Category name cannot be empty.");
+    return;
+  }
+  if(data.categories.some((c,i)=>i!==index&&c.toLowerCase()===name.toLowerCase())){
+    alert("This category already exists.");
+    return;
+  }
+
+  data.categories[index]=name;
+  data.tasks.forEach(t=>{
+    if(t.category===oldName) t.category=name;
+  });
+  logHistory("Renamed category: "+oldName+" to "+name);
+  saveData();
+  renderAll();
+}
+
+function deleteCategory(index){
+  const name=data.categories[index];
+  if(name===undefined) return;
+  if(!confirm("Delete '"+name+"'? Tasks in this category will be moved to None.")) return;
+
+  data.categories.splice(index,1);
+  data.tasks.forEach(t=>{
+    if(t.category===name) t.category="none";
+  });
+  logHistory("Deleted category: "+name);
+  saveData();
+  renderAll();
+}
+
+function renderCategoryManager(){
+  $("categoryManager").innerHTML=data.categories.map((c,i)=>`
+    <div class="category-row">
+      <strong>${escapeHTML(c)}</strong>
+      <div class="category-actions">
+        <button class="btn small" onclick="renameCategory(${i})">Edit</button>
+        <button class="btn small danger" onclick="deleteCategory(${i})">Delete</button>
+      </div>
+    </div>
+  `).join("")||'<p class="subtitle">No categories added.</p>';
+}
+
+function renderNotificationCategories(){
+  $("notificationCategories").innerHTML=
+    '<div class="category-row"><strong>None</strong><span>'+
+    data.tasks.filter(t=>t.category==="none"&&!t.completed).length+
+    ' pending</span></div>'+
+    data.categories.map(c=>{
+      const count=data.tasks.filter(t=>t.category===c&&!t.completed).length;
+      return `<div class="category-row">
+        <strong>${escapeHTML(c)}</strong><span>${count} pending</span>
+      </div>`;
+    }).join("");
+}
+
+/* TASK FORM */
+
+function openTaskModal(id=null){
+  $("taskForm").reset();
+  $("taskId").value="";
+  $("modalTitle").textContent=id?"Edit Task":"Add New Task";
+  $("taskDate").value=localDate();
+  $("taskTime").value="09:00";
+  $("taskReminder").value="none";
+  $("taskRing").value="none";
+  photoData="";
+  $("photoPreview").textContent="";
+
+  renderCategoryOptions();
+  $("taskCategory").value=data.categories.includes("Personal")?"Personal":"none";
+
+  if(id){
+    const t=data.tasks.find(t=>t.id===id);
+    if(!t) return;
+    $("taskId").value=t.id;
+    $("taskTitle").value=t.title;
+    $("taskDescription").value=t.description||"";
+    $("taskCategory").value=t.category||"none";
+    $("taskRoutine").value=t.routine||"none";
+    $("taskDate").value=t.date;
+    $("taskTime").value=t.time||"09:00";
+    $("taskReminder").value=String(t.reminder??"none");
+    $("taskRing").value=t.ring||"none";
+    $("taskFavorite").checked=!!t.favorite;
+    $("taskImportant").checked=!!t.important;
+    photoData=t.photo||"";
+    $("photoPreview").textContent=photoData?"Photo already attached. Choose another to replace it.":"";
+  }
+
+  $("taskModal").classList.add("open");
+  $("taskTitle").focus();
+}
+
+function closeTaskModal(){
+  $("taskModal").classList.remove("open");
+}
+
+function localDate(){
+  const d=new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+$("taskPhoto").addEventListener("change",function(){
+  const file=this.files[0];
+  if(!file) return;
+  if(!file.type.startsWith("image/")){
+    alert("Please choose an image.");
+    this.value="";
+    return;
+  }
+  if(file.size>350*1024){
+    alert("Choose a photo smaller than 350 KB.");
+    this.value="";
+    return;
+  }
+  const reader=new FileReader();
+  reader.onload=()=>{
+    photoData=reader.result;
+    $("photoPreview").textContent="Photo attached successfully.";
+  };
+  reader.readAsDataURL(file);
+});
+
+$("taskForm").addEventListener("submit",function(event){
+  event.preventDefault();
+  const title=$("taskTitle").value.trim();
+  const date=$("taskDate").value;
+  if(!title||!date){
+    alert("Enter a task title and due date.");
+    return;
+  }
+
+  const id=$("taskId").value;
+  const existing=data.tasks.find(t=>t.id===id);
+  const task={
+    id:id||makeId(),
+    title,
+    description:$("taskDescription").value.trim(),
+    category:$("taskCategory").value||"none",
+    routine:$("taskRoutine").value||"none",
+    date,
+    time:$("taskTime").value||"09:00",
+    reminder:$("taskReminder").value,
+    ring:$("taskRing").value,
+    favorite:$("taskFavorite").checked,
+    important:$("taskImportant").checked,
+    photo:photoData,
+    completed:existing?!!existing.completed:false,
+    createdAt:existing?existing.createdAt:new Date().toISOString()
+  };
+
+  if(existing){
+    data.tasks=data.tasks.map(t=>t.id===id?task:t);
+    logHistory("Edited task: "+title);
+  }else{
+    data.tasks.unshift(task);
+    logHistory("Added task: "+title);
+  }
+
+  saveData();
+  closeTaskModal();
+  renderAll();
+});
+
+function testTaskRingtone(){
+  playRingtone($("taskRing").value);
+}
+
+/* TASK ACTIONS */
+
+function toggleComplete(id){
+  const t=data.tasks.find(t=>t.id===id);
+  if(!t) return;
+  t.completed=!t.completed;
+  logHistory((t.completed?"Completed: ":"Reopened: ")+t.title);
+  saveData();
+  renderAll();
+}
+
+function toggleFlag(id,flag){
+  const t=data.tasks.find(t=>t.id===id);
+  if(!t) return;
+  t[flag]=!t[flag];
+  logHistory((t[flag]?"Added ":"Removed ")+flag+": "+t.title);
+  saveData();
+  renderAll();
+}
+
+function deleteTask(id){
+  const t=data.tasks.find(t=>t.id===id);
+  if(!t||!confirm("Delete this task?")) return;
+  data.tasks=data.tasks.filter(t=>t.id!==id);
+  logHistory("Deleted task: "+t.title);
+  saveData();
+  renderAll();
+}
+
+/* TASK DISPLAY */
+
+function renderTasks(){
+  const query=$("searchInput").value.trim().toLowerCase();
+  const routine=$("routineFilter").value;
+  const category=$("categoryFilter").value;
+  const today=localDate();
+
+  let tasks=data.tasks.filter(t=>{
+    const search=(t.title+" "+(t.description||"")).toLowerCase().includes(query);
+    const routineMatch=routine==="all"||t.routine===routine;
+    const categoryMatch=category==="all"||t.category===category;
+    let filterMatch=true;
+
+    if(currentFilter==="today") filterMatch=t.date===today;
+    if(currentFilter==="pending") filterMatch=!t.completed;
+    if(currentFilter==="completed") filterMatch=!!t.completed;
+    if(currentFilter==="favorite") filterMatch=!!t.favorite;
+    if(currentFilter==="important") filterMatch=!!t.important;
+    if(selectedDate) filterMatch=filterMatch&&t.date===selectedDate;
+
+    return search&&routineMatch&&categoryMatch&&filterMatch;
+  });
+
+  tasks.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+
+  $("taskHeading").textContent=selectedDate?"Tasks on "+selectedDate:
+    currentFilter==="favorite"?"Favorite Tasks":
+    currentFilter==="important"?"Important Tasks":"Your Tasks";
+  $("taskCount").textContent=tasks.length+" task(s)";
+
+  if(!tasks.length){
+    $("taskList").innerHTML='<div class="empty">🌷 No tasks found. Add a task to get started!</div>';
+    return;
+  }
+
+  $("taskList").innerHTML=tasks.map(t=>`
+    <article class="task ${t.completed?"done":""}">
+      <input type="checkbox" aria-label="Complete task"
+        ${t.completed?"checked":""} onchange="toggleComplete('${t.id}')">
+      <div class="task-content">
+        <div class="task-title">${escapeHTML(t.title)}</div>
+        ${t.description?`<div class="task-desc">${escapeHTML(t.description)}</div>`:""}
+        <div class="meta">
+          <span class="tag">${escapeHTML(t.category||"none")}</span>
+          <span class="tag">${escapeHTML(t.routine||"none")}</span>
+          <span class="tag">📅 ${escapeHTML(t.date)}</span>
+          <span class="tag">⏰ ${escapeHTML(t.time||"09:00")}</span>
+          ${t.favorite?'<span class="tag">♥ Favorite</span>':""}
+          ${t.important?'<span class="tag">★ Important</span>':""}
+          ${t.reminder==="none"?'<span class="tag">No reminder</span>':""}
+        </div>
+        <div class="task-actions">
+          <button onclick="toggleFlag('${t.id}','favorite')">${t.favorite?"♥":"♡"}</button>
+          <button onclick="toggleFlag('${t.id}','important')">${t.important?"★":"☆"}</button>
+          <button onclick="openTaskModal('${t.id}')">✏️ Edit</button>
+          <button onclick="deleteTask('${t.id}')">🗑 Delete</button>
+        </div>
+      </div>
+      ${t.photo?`<img class="task-photo" src="${t.photo}" alt="Task photo">`:""}
+    </article>
+  `).join("");
+}
+
+/* STATS AND HISTORY */
+
+function renderStats(){
+  const tasks=data.tasks;
+  $("totalCount").textContent=tasks.length;
+  $("completedCount").textContent=tasks.filter(t=>t.completed).length;
+  $("pendingCount").textContent=tasks.filter(t=>!t.completed).length;
+  $("importantCount").textContent=tasks.filter(t=>t.important).length;
+}
+
+function renderHistory(){
+  $("historyList").innerHTML=data.history.length?
+    data.history.slice(0,12).map(h=>`
+      <div class="history-item">
+        ${escapeHTML(h.message)}
+        <div class="subtitle" style="margin:5px 0 0">${escapeHTML(h.time)}</div>
+      </div>`).join("")
+    :'<p class="subtitle">Your task history will appear here.</p>';
+}
+
+/* CALENDAR */
+
+function changeMonth(amount){
+  calendarDate.setMonth(calendarDate.getMonth()+amount);
+  renderCalendar();
+}
+
+function renderCalendar(){
+  const year=calendarDate.getFullYear();
+  const month=calendarDate.getMonth();
+  const first=new Date(year,month,1).getDay();
+  const days=new Date(year,month+1,0).getDate();
+  const today=localDate();
+
+  $("monthLabel").textContent=calendarDate.toLocaleString("default",{month:"long",year:"numeric"});
+
+  let html=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
+    .map(d=>`<div class="day-name">${d}</div>`).join("");
+
+  for(let i=0;i<first;i++) html+="<div></div>";
+
+  for(let d=1;d<=days;d++){
+    const date=year+"-"+String(month+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+    const hasTask=data.tasks.some(t=>t.date===date);
+    const classes=["day"];
+    if(date===today) classes.push("today");
+    if(date===selectedDate) classes.push("selected");
+    if(hasTask) classes.push("has-task");
+    html+=`<div class="${classes.join(" ")}" onclick="selectCalendarDate('${date}')">${d}</div>`;
+  }
+  $("calendar").innerHTML=html;
+}
+
+function selectCalendarDate(date){
+  selectedDate=selectedDate===date?"":date;
+  renderCalendar();
+  renderTasks();
+}
+
+/* RINGTONES */
+
+function playRingtone(type="none"){
+  if(type==="none") return;
+
+  try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx){
+      alert("Audio is not supported in this browser.");
+      return;
+    }
+    if(!audioContext) audioContext=new AudioCtx();
+    const ctx=audioContext;
+
+    const sounds={
+      chime:[[660,0],[880,0.16],[990,0.32]],
+      bell:[[880,0],[880,0.32]],
+      beep:[[600,0],[600,0.12],[600,0.24]],
+      melody:[[523,0],[659,0.22],[784,0.44],[659,0.66]],
+      double:[[740,0],[740,0.30]],
+      morning:[[523,0],[659,0.18],[784,0.36],[1047,0.54]]
+    };
+
+    const notes=sounds[type]||sounds.chime;
+
+    ctx.resume().then(()=>{
+      const start=ctx.currentTime;
+      notes.forEach(([frequency,delay])=>{
+        const osc=ctx.createOscillator();
+        const gain=ctx.createGain();
+        const time=start+delay;
+        const duration=type==="bell"?0.25:0.18;
+
+        osc.type=type==="beep"?"square":"sine";
+        osc.frequency.value=frequency;
+        gain.gain.setValueAtTime(0.0001,time);
+        gain.gain.exponentialRampToValueAtTime(0.12,time+0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001,time+duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(time);
+        osc.stop(time+duration+0.02);
+      });
+    });
+  }catch(e){
+    alert("Unable to play ringtone.");
+  }
+}
+
+/* REMINDERS */
+
+function reminderTime(t){
+  if(t.reminder==="none") return null;
+  const due=new Date(t.date+"T"+(t.time||"09:00")+":00");
+  return new Date(due.getTime()-Number(t.reminder||0)*86400000);
+}
+
+function checkReminders(){
+  const now=new Date();
+
+  data.tasks.forEach(t=>{
+    if(t.completed||t.reminder==="none") return;
+
+    const alertAt=reminderTime(t);
+    if(!alertAt) return;
+    const key=t.id+"_"+alertAt.getTime();
+
+    if(now>=alertAt&&!data.sent.includes(key)){
+      data.sent.push(key);
+      saveData();
+
+      if("Notification" in window&&Notification.permission==="granted"){
+        try{
+          new Notification("DayBloom Reminder",{body:"Reminder: "+t.title});
+        }catch(e){}
+      }
+
+      if(t.ring!=="none") playRingtone(t.ring);
+    }
+  });
+}
+
+function renderUpcoming(){
+  const upcoming=data.tasks.filter(t=>
+    !t.completed&&t.reminder!=="none"
+  ).sort((a,b)=>reminderTime(a)-reminderTime(b));
+
+  $("upcomingList").innerHTML=upcoming.length?
+    upcoming.map(t=>`
+      <div class="history-item">
+        <strong>${escapeHTML(t.title)}</strong>
+        <div class="subtitle">Category: ${escapeHTML(t.category||"none")}</div>
+        <div class="subtitle">Reminder: ${escapeHTML(reminderTime(t).toLocaleString())}</div>
+        <div class="subtitle">Due: ${escapeHTML(t.date)} ${escapeHTML(t.time||"09:00")}</div>
+      </div>`).join("")
+    :'<p class="subtitle">No upcoming reminders.</p>';
+
+  renderNotificationCategories();
+
+  $("permissionStatus").textContent=
+    !("Notification" in window)?"Notifications are not supported in this browser.":
+    "Notification permission: "+Notification.permission;
+}
+
+async function enableNotifications(){
+  if(!("Notification" in window)){
+    alert("This browser does not support notifications.");
+    return;
+  }
+  try{
+    const permission=await Notification.requestPermission();
+    renderUpcoming();
+    if(permission==="granted") alert("Notifications enabled!");
+    else alert("Notifications were not enabled. Check browser settings.");
+  }catch(e){
+    alert("Could not request notification permission.");
+  }
+}
+
+/* THEME */
+
+function toggleTheme(){
+  data.themeMode=data.themeMode==="dark"?"light":"dark";
+  applyTheme();
+  saveData();
+}
+
+function changeAccent(color){
+  if(!/^#[0-9a-fA-F]{6}$/.test(color)) return;
+  data.accent=color;
+  applyTheme();
+  saveData();
+}
+
+function applyTheme(){
+  const color=data.accent||"#7952c7";
+  document.documentElement.style.setProperty("--primary",color);
+  document.documentElement.style.setProperty("--soft",color+"1A");
+  document.body.classList.toggle("dark",data.themeMode==="dark");
+  $("themeColor").value=color;
+  $("themeButton").textContent=data.themeMode==="dark"?"☀️ Light":"🌙 Dark";
+}
+
+/* PROFILE */
+
+function saveProfile(){
+  data.profile={
+    name:$("profileName").value.trim(),
+    email:$("profileEmail").value.trim(),
+    about:$("profileAbout").value.trim()
+  };
+  saveData();
+  alert("Profile saved successfully!");
+}
+
+function loadProfile(){
+  $("profileName").value=data.profile.name||"";
+  $("profileEmail").value=data.profile.email||"";
+  $("profileAbout").value=data.profile.about||"";
+}
+
+/* BACKUP */
+
+function exportBackup(){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="daybloom-backup.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importBackup(event){
+  const file=event.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+
+  reader.onload=()=>{
+    try{
+      const imported=JSON.parse(reader.result);
+      if(!imported||!Array.isArray(imported.tasks)) throw new Error("Invalid backup");
+      if(!confirm("Replace your current DayBloom data with this backup?")) return;
+
+      data={
+        ...defaultData(),
+        ...imported,
+        tasks:imported.tasks,
+        history:Array.isArray(imported.history)?imported.history:[],
+        sent:Array.isArray(imported.sent)?imported.sent:[],
+        categories:Array.isArray(imported.categories)?imported.categories:[...DEFAULT_CATEGORIES],
+        profile:{...defaultData().profile,...(imported.profile||{})}
+      };
+      saveData();
+      loadProfile();
+      renderAll();
+      applyTheme();
+      alert("Backup restored successfully!");
+    }catch(e){
+      alert("This backup file is invalid.");
+    }
+  };
+
+  reader.readAsText(file);
+  event.target.value="";
+}
+
+function deleteAllTasks(){
+  if(!confirm("Are you sure you want to delete all tasks? This cannot be undone.")) return;
+  data.tasks=[];
+  data.history=[];
+  data.sent=[];
+  saveData();
+  renderAll();
+}
+
+/* COMPLETE RENDER */
+
+function renderAll(){
+  renderCategoryOptions();
+  renderCategoryManager();
+  renderNotificationCategories();
+  renderStats();
+  renderTasks();
+  renderCalendar();
+  renderHistory();
+  renderUpcoming();
+}
+
+document.addEventListener("DOMContentLoaded",()=>{
+  applyTheme();
+  loadProfile();
+  renderAll();
+  checkReminders();
+  setInterval(checkReminders,15000);
+});
+</script>
+</body>
+</html>
